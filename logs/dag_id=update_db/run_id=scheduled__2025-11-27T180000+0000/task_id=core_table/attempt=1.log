@@ -1,0 +1,21 @@
+[2025-11-28T18:00:03.602+0000] {local_task_job_runner.py:120} INFO - ::group::Pre task execution logs
+[2025-11-28T18:00:03.621+0000] {taskinstance.py:2076} INFO - Dependencies all met for dep_context=non-requeueable deps ti=<TaskInstance: update_db.core_table scheduled__2025-11-27T18:00:00+00:00 [queued]>
+[2025-11-28T18:00:03.629+0000] {taskinstance.py:2076} INFO - Dependencies all met for dep_context=requeueable deps ti=<TaskInstance: update_db.core_table scheduled__2025-11-27T18:00:00+00:00 [queued]>
+[2025-11-28T18:00:03.630+0000] {taskinstance.py:2306} INFO - Starting attempt 1 of 1
+[2025-11-28T18:00:03.640+0000] {taskinstance.py:2330} INFO - Executing <Task(_PythonDecoratedOperator): core_table> on 2025-11-27 18:00:00+00:00
+[2025-11-28T18:00:03.644+0000] {standard_task_runner.py:63} INFO - Started process 3381 to run task
+[2025-11-28T18:00:03.647+0000] {standard_task_runner.py:90} INFO - Running: ['airflow', 'tasks', 'run', 'update_db', 'core_table', 'scheduled__2025-11-27T18:00:00+00:00', '--job-id', '32', '--raw', '--subdir', 'DAGS_FOLDER/main.py', '--cfg-path', '/tmp/tmp58863anf']
+[2025-11-28T18:00:03.649+0000] {standard_task_runner.py:91} INFO - Job 32: Subtask core_table
+[2025-11-28T18:00:03.694+0000] {task_command.py:426} INFO - Running <TaskInstance: update_db.core_table scheduled__2025-11-27T18:00:00+00:00 [running]> on host d950172168dd
+[2025-11-28T18:00:03.757+0000] {taskinstance.py:2648} INFO - Exporting env vars: AIRFLOW_CTX_DAG_EMAIL='data@engineers.com' AIRFLOW_CTX_DAG_OWNER='dataengineers' AIRFLOW_CTX_DAG_ID='update_db' AIRFLOW_CTX_TASK_ID='core_table' AIRFLOW_CTX_EXECUTION_DATE='2025-11-27T18:00:00+00:00' AIRFLOW_CTX_TRY_NUMBER='1' AIRFLOW_CTX_DAG_RUN_ID='scheduled__2025-11-27T18:00:00+00:00'
+[2025-11-28T18:00:03.759+0000] {taskinstance.py:430} INFO - ::endgroup::
+[2025-11-28T18:00:03.764+0000] {base.py:84} INFO - Using connection ID 'postgres_db_yt_elt' for task execution.
+[2025-11-28T18:00:03.769+0000] {base.py:84} INFO - Using connection ID 'postgres_db_yt_elt' for task execution.
+[2025-11-28T18:00:03.773+0000] {base.py:84} INFO - Using connection ID 'postgres_db_yt_elt' for task execution.
+[2025-11-28T18:00:03.777+0000] {dwh.py:85} INFO - core table update completed
+[2025-11-28T18:00:03.778+0000] {python.py:237} INFO - Done. Returned value was: None
+[2025-11-28T18:00:03.780+0000] {taskinstance.py:441} INFO - ::group::Post task execution logs
+[2025-11-28T18:00:03.787+0000] {taskinstance.py:1206} INFO - Marking task as SUCCESS. dag_id=update_db, task_id=core_table, run_id=scheduled__2025-11-27T18:00:00+00:00, execution_date=20251127T180000, start_date=20251128T180003, end_date=20251128T180003
+[2025-11-28T18:00:03.828+0000] {local_task_job_runner.py:240} INFO - Task exited with return code 0
+[2025-11-28T18:00:03.844+0000] {taskinstance.py:3503} INFO - 0 downstream tasks scheduled from follow-on schedule check
+[2025-11-28T18:00:03.847+0000] {local_task_job_runner.py:222} INFO - ::endgroup::
