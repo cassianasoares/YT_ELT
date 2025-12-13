@@ -32,9 +32,9 @@ def insert_rows_batch(cur, conn, schema, rows):
                 row[fields["id"]],
                 row[fields["title"]],
                 row[fields["date"]],
-                int(row[fields["views"]]),
-                int(row[fields["likes"]]),
-                int(row[fields["comments"]]),
+                safe_int(row[fields["views"]]),
+                safe_int(row[fields["likes"]]),
+                safe_int(row[fields["comments"]]),
                 row[fields["duration"]],
             ]
             extra_values = []
