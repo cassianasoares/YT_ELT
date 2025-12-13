@@ -3,6 +3,28 @@ from psycopg2.extras import RealDictCursor
 
 table = "yt_api"
 
+FIELD_MAP = {
+    "staging": {
+        "id": "video_id",
+        "date": "publishedAt",
+        "title": "title",
+        "views": "viewCount",
+        "likes": "likeCount",
+        "comments": "commentCount",
+        "duration": "duration"
+    },
+    "core": {
+        "id": "Video_ID",
+        "date": "Upload_Date",
+        "title": "Video_Title",
+        "views": "Video_Views",
+        "likes": "Likes_Count",
+        "comments": "Comments_Count",
+        "duration": "Duration"
+    },
+}
+
+
 def get_conn_cursor():
     hook = PostgresHook(postgres_conn_id="postgres_db_yt_elt", database="elt_db")
     conn = hook.get_conn()

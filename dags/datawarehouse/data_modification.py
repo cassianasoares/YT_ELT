@@ -1,106 +1,137 @@
 import logging
+from datawarehouse.data_utils import FIELD_MAP
+from psycopg2.extras import execute_values
 
 logger = logging.getLogger(__name__)
 table = "yt_api"
-def insert_rows(cur,conn,schema,row):
+
+def insert_rows_batch(cur, conn, schema, rows):
     try:
-        if schema == 'staging':
-            video_id = 'video_id'
+        fields = FIELD_MAP[schema]
 
-            cur.execute(
-                f"""
-                INSERT INTO {schema}.{table} (
-                    "Video_ID",
-                    "Video_Title",
-                    "Upload_Date",
-                    "Duration",
-                    "Video_Views",
-                    "Likes_Count",
-                    "Comments_Count"
-                ) VALUES (%(video_id)s, %(title)s, %(publishedAt)s, %(duration)s, %(viewCount)s, %(likeCount)s, %(commentCount)s)
-                """,
-                row,
-            )
-        else:
-            video_id = 'Video_ID'
+        columns = [
+            '"Video_ID"',
+            '"Video_Title"',
+            '"Upload_Date"',
+            '"Video_Views"',
+            '"Likes_Count"',
+            '"Comments_Count"',
+            '"Duration"',
+        ]
+        if schema == "core":
+            columns.append('"Video_Type"')
 
-            cur.execute(
-                f"""
-                INSERT INTO {schema}.{table} (
-                    "Video_ID",
-                    "Video_Title",
-                    "Upload_Date",
-                    "Duration",
-                    "Video_Type",
-                    "Video_Views",
-                    "Likes_Count",
-                    "Comments_Count"
-                ) VALUES (%(Video_ID)s, %(Video_Title)s, %(Upload_Date)s, %(Duration)s, %(Video_Type)s, %(Video_Views)s, %(Likes_Count)s, %(Comments_Count)s)
-                """, 
-                row,
-            )
+        query = f"""
+            INSERT INTO {schema}.{table} ({", ".join(columns)})
+            VALUES %s
+        """
+
+        values = []
+        for row in rows:
+            base_values = [
+                row[fields["id"]],
+                row[fields["title"]],
+                row[fields["date"]],
+                int(row[fields["views"]]),
+                int(row[fields["likes"]]),
+                int(row[fields["comments"]]),
+                row[fields["duration"]],
+            ]
+            extra_values = []
+            if schema == "core":
+                extra_values = [row["Video_Type"]]
+
+            values.append(tuple(base_values + extra_values))
+
+        execute_values(cur, query, values)
         conn.commit()
-
-        logger.info(f"Inserted row for Video_ID: {row[video_id]}")
+        logger.info(f"Inserted {len(rows)} rows into {schema}.{table}")
 
     except Exception as e:
-        logger.error(f"Error inserting row for Video_ID: {row[video_id]}")
+        logger.error(f"Error inserting batch: {e}")
         raise e
-    
-def update_rows(cur,conn,schema,row):
+
+
+def update_rows_batch(cur, conn, schema, rows):
     try:
-        # staging
-        if schema == 'staging':
-            video_id = 'video_id'
-            upload_date = 'publishedAt'
-            video_title = 'title'
-            video_views = 'viewCount'
-            likes_count = 'likeCount'
-            comments_count = 'commentCount'
-        # core
-        else:
-            video_id = 'Video_ID'
-            upload_date = 'Upload_Date'
-            video_title = 'Video_Title'
-            video_views = 'Video_Views'
-            likes_count = 'Likes_Count'
-            comments_count = 'Comments_Count'
+        fields = FIELD_MAP[schema]
 
-        cur.execute(
-            f"""
-            UPDATE {schema}.{table}
-            SET 
-                "Video_Title" = %({video_title})s,
-                "Video_Views" = %({video_views})s,
-                "Likes_Count" = %({likes_count})s,
-                "Comments_Count" = %({comments_count})s
-            WHERE "Video_ID" = %({video_id})s AND "Upload_Date" = %({upload_date})s;
-            """,
-            row,
-        )
+        set_clauses = [
+            '"Video_Title"   = v.video_title',
+            '"Video_Views"   = v.video_views::int',
+            '"Likes_Count"   = v.likes_count::int',
+            '"Comments_Count"= v.comments_count::int',
+            '"Duration"      = v.duration',
+        ]
+        if schema == "core":
+            set_clauses.append('"Video_Type" = v.video_type')
 
+        subquery_columns = [
+            "video_id",
+            "upload_date",
+            "video_title",
+            "video_views",
+            "likes_count",
+            "comments_count",
+            "duration",
+        ]
+        if schema == "core":
+            subquery_columns.append("video_type")
+
+        query = f"""
+            UPDATE {schema}.{table} AS t
+            SET {", ".join(set_clauses)}
+            FROM (VALUES %s) AS v({", ".join(subquery_columns)})
+            WHERE t."Video_ID" = v.video_id
+              AND t."Upload_Date" = v.upload_date::timestamp
+        """
+
+        values = []
+        for row in rows:
+            base_values = [
+                row[fields["id"]],
+                row[fields["date"]],
+                row[fields["title"]],
+                row[fields["views"]],
+                row[fields["likes"]],
+                row[fields["comments"]],
+                row[fields["duration"]],
+            ]
+            extra_values = []
+            if schema == "core":
+                extra_values = [row["Video_Type"]]
+
+            values.append(tuple(base_values + extra_values))
+
+        execute_values(cur, query, values)
         conn.commit()
-
-        logger.info(f"Updated row for Video_ID: {row[video_id]}")
+        logger.info(f"Updated {len(rows)} rows in {schema}.{table}")
 
     except Exception as e:
-        logger.error(f"Error updating row for Video_ID: {row[video_id]} - {e}")
+        logger.error(f"Error updating batch: {e}")
         raise e
-    
-def delete_rows(cur,conn,schema,ids_to_delete):
+
+def delete_rows_batch(cur, conn, schema, ids_to_delete):
     try:
-        ids_to_delete = f"""{{{', '.join(f"'{id}'" for id in ids_to_delete)}}}"""
-        cur.execute(
-            f"""
+        fields = FIELD_MAP[schema]
+        id_column = fields["id"]
+
+        query = f"""
             DELETE FROM {schema}.{table}
-            WHERE "Video_ID" = {ids_to_delete};
-            """,
-        )
+            WHERE "{id_column}" = ANY(%s)
+        """
 
+        cur.execute(query, (list(ids_to_delete),))
         conn.commit()
 
-        logger.info(f"Deleted rows for Video_IDs: {ids_to_delete}")
+        logger.info(f"Deleted {len(ids_to_delete)} rows from {schema}.{table}")
 
     except Exception as e:
-        logger.error(f"Error deleting rows for Video_IDs: {ids_to_delete} - {e}")
+        logger.error(f"Error deleting rows for IDs {ids_to_delete} - {e}")
         raise e
+    
+def safe_int(value):
+    try:
+        return int(value) if value is not None and value != "" else None
+    except (ValueError, TypeError):
+        return None

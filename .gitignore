@@ -1,3 +1,16 @@
-venv/
+# Airflow runtime
+logs/
+data/
+
+# Python
 __pycache__/
+*.pyc
+venv/
+
+# Docker
+*.pid
+*.sock
+
+# Other
 .env
+cloudbeaver-data/
