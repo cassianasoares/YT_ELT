@@ -41,7 +41,8 @@ with DAG(
     default_args=default_args,
     description="DAG to produce JSON file with raw data",
     schedule="0 14 * * *",
-    catchup=False,
+    catchup=True,
+    max_active_runs=3,
 )as dag_produce:
     
     # Define tasks
